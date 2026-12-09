@@ -1,5 +1,3 @@
-import java.awt.Point;
-import java.util.ArrayList;
 
 /**
  * Search for shortest paths between start and end points on a circuit board
@@ -24,8 +22,9 @@ public class CircuitTracer {
 
 	/** Print instructions for running CircuitTracer from the command line. */
 	private void printUsage() {
-		//TODO: print out clear usage instructions when there are problems with
-		// any command line args
+		System.out.println("usage: java CircuitTracer <s|q> <c|g> <file>");
+		System.out.println("  s|q :: stack or queue operations");
+		System.out.println("  c|g :: console or gui interface");
 	}
 	
 	/** 
@@ -35,15 +34,32 @@ public class CircuitTracer {
 	 * @param args command line arguments passed through from main()
 	 */
 	public CircuitTracer(String[] args) {
-		//TODO: parse and validate command line args - first validation provided
+		// validate number of arguments
 		if (args.length != 3) {
 			printUsage();
-			return; //exit the constructor immediately
+			return; // exit the constructor immediately
+		}
+
+		// validate and instantiate first argument (stack or queue)
+		switch (args[0]) {
+			case "-s" -> {}
+			case "-q" -> {}
+			default -> {
+				printUsage();
+			}
+		}
+
+		// validate and instantiate second argument (console or gui)
+		switch (args[1]) {
+			case "-c" -> {}
+			case "-g" -> {}
+			default -> {
+				printUsage();
+			}
 		}
 		//TODO: initialize the Storage to use either a stack or queue
 		//TODO: read in the CircuitBoard from the given file
 		//TODO: run the search for best paths
 		//TODO: output results to console or GUI, according to specified choice
-	}
-	
+	} // object CircuitTracer(args)
 } // class CircuitTracer
