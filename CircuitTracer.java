@@ -4,12 +4,8 @@ import java.awt.event.ActionListener;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
-import javax.swing.JFrame;
-import javax.swing.JLabel;
-import javax.swing.JMenu;
-import javax.swing.JMenuBar;
-import javax.swing.JMenuItem;
-import javax.swing.JPanel;
+import javax.swing.*;
+import javax.swing.border.Border;
 
 
 /**
@@ -129,8 +125,10 @@ public class CircuitTracer implements ActionListener {
 			// window frame
 			JFrame frame = new JFrame("Circuit Tracer v0.1.0");
 			frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+			JPanel mainPanel = new JPanel();
 
-			
+			Border padding = BorderFactory.createEmptyBorder(10, 10, 10, 10);
+			mainPanel.setBorder(padding);
 
 			// menu bar
 			JMenuBar menubar = new JMenuBar();
@@ -143,18 +141,19 @@ public class CircuitTracer implements ActionListener {
 			quitOption = new JMenuItem("Quit");
 			aboutOption = new JMenuItem("About");
 
-			quitOption.addActionListener(e -> System.exit(0)); // lambda to exit
-			aboutOption.addActionListener((ActionEvent e) -> {
+			quitOption.addActionListener(e -> System.exit(0)); // lambda functions!
+			aboutOption.addActionListener(e -> {
 				// about popup
 				JFrame aboutFrame = new JFrame("About Circuit Tracer v0.1.0");
-				aboutFrame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
-				
-				JLabel titleLabel = new JLabel("Circuit Tracer v0.1.0");
-				JLabel authorLabel = new JLabel("Developed by Amira Freeman (aidenfreeman@u.boisestate.edu)");
-				
-				aboutFrame.add(titleLabel);
-				aboutFrame.add(authorLabel);
-				
+
+				JPanel aboutPanel = new JPanel();
+				aboutPanel.setBorder(padding);
+
+				JLabel developLabel = new JLabel("<html>Circuit Tracer v0.1.0<br><br>Developed by Amira Freeman<br>(aidenfreeman@u.boisestate.edu)</html>");
+
+				aboutPanel.add(developLabel);
+				aboutFrame.add(aboutPanel);
+
 				aboutFrame.pack();
 				aboutFrame.setVisible(true);
 			});
@@ -173,10 +172,11 @@ public class CircuitTracer implements ActionListener {
 			
 			// add everything together
 			frame.setJMenuBar(menubar);
-			frame.add(tracerPanel);
-			frame.add(solutionsPanel);
+			mainPanel.add(tracerPanel);
+			mainPanel.add(solutionsPanel);
 
 			// render
+			frame.setContentPane(mainPanel);
 			frame.pack();
 			frame.setVisible(true);
 		} else {
