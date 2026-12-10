@@ -1,3 +1,6 @@
+import java.awt.Color;
+import java.awt.Dimension;
+import java.awt.GridBagLayout;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -125,7 +128,10 @@ public class CircuitTracer implements ActionListener {
 			// window frame
 			JFrame frame = new JFrame("Circuit Tracer v0.1.0");
 			frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+			frame.setMinimumSize(new Dimension(800, 600));
+
 			JPanel mainPanel = new JPanel();
+			mainPanel.setLayout(new GridBagLayout());
 
 			Border padding = BorderFactory.createEmptyBorder(10, 10, 10, 10);
 			mainPanel.setBorder(padding);
@@ -145,6 +151,7 @@ public class CircuitTracer implements ActionListener {
 			aboutOption.addActionListener(e -> {
 				// about popup
 				JFrame aboutFrame = new JFrame("About Circuit Tracer v0.1.0");
+				aboutFrame.setMinimumSize(new Dimension(350, 100));
 
 				JPanel aboutPanel = new JPanel();
 				aboutPanel.setBorder(padding);
@@ -166,10 +173,18 @@ public class CircuitTracer implements ActionListener {
 
 			// circuit trace panel
 			JPanel tracerPanel = new JPanel();
+			Dimension tracerPanelSize = new Dimension(590, 580);
+			tracerPanel.setMinimumSize(tracerPanelSize);
+			tracerPanel.setMaximumSize(tracerPanelSize);
+			tracerPanel.setBackground(new Color(255,0,0));
 
 			// solutions panel
 			JPanel solutionsPanel = new JPanel();
-			
+			Dimension solutionsPanelSize = new Dimension(200,580);
+			solutionsPanel.setMinimumSize(solutionsPanelSize);
+			solutionsPanel.setMaximumSize(solutionsPanelSize);
+			solutionsPanel.setBackground(new Color(0,0,255));
+
 			// add everything together
 			frame.setJMenuBar(menubar);
 			mainPanel.add(tracerPanel);
