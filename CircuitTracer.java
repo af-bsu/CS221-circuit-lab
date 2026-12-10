@@ -1,5 +1,8 @@
 
+import java.awt.Point;
 import java.io.FileNotFoundException;
+import java.util.ArrayList;
+import java.util.List;
 
 
 
@@ -38,7 +41,7 @@ public class CircuitTracer {
 	 * 
 	 * @param args command line arguments passed through from main()
 	 */
-	@SuppressWarnings("UnnecessaryReturnStatement")
+	@SuppressWarnings({"UnnecessaryReturnStatement", "UseSpecificCatch"})
 	public CircuitTracer(String[] args) throws FileNotFoundException {
 		// validate number of arguments
 		if (args.length != 3) {
@@ -47,10 +50,10 @@ public class CircuitTracer {
 		}
 
 		// validate first argument (stack or queue)
-		Storage storage;
+		Storage<TraceState> stateStore;
 		switch (args[0]) {
-			case "-s" -> { storage = Storage.getStackInstance(); }
-			case "-q" -> { storage = Storage.getQueueInstance(); }
+			case "-s" -> { stateStore = Storage.getStackInstance(); }
+			case "-q" -> { stateStore = Storage.getQueueInstance(); }
 			default -> {
 				printUsage();
 				return;
@@ -58,9 +61,11 @@ public class CircuitTracer {
 		}
 
 		// validate second argument (console or gui)
+		boolean guiToggle = false;
 		switch (args[1]) {
 			case "-c" -> { break; }
 			case "-g" -> {
+				guiToggle = true;
 				System.out.println("GUI is currently not available.");
 				return;
 			}
@@ -70,16 +75,62 @@ public class CircuitTracer {
 			}
 		}
 
-		// Attempt to read the file, throws errors
-		try {
-		    CircuitBoard board = new CircuitBoard(args[2]);
-		} catch (Exception e) {
+		// attempt to read the file, will handle exceptions
+		CircuitBoard board;
+		try { board = new CircuitBoard(args[2]); }
+		catch (Exception e) {
 			System.out.println(e);
 			return;
 		}
 
-		//TODO: read in the CircuitBoard from the given file
-		//TODO: run the search for best paths
-		//TODO: output results to console or GUI, according to specified choice
+		// create list of best paths
+		List<TraceState> bestPaths = new ArrayList<>(); // I added the imports for this as suggested by VSCode, I'm not sure if this is right though.
+
+		// create trace states for every possible direction from start
+		final int[][] DIRECTIONS = {
+			{-1, 0}, // south
+			{1, 0}, // north
+			{0, -1}, // west
+			{0, 1} // east
+		};
+		Point start = board.getStartingPoint();
+		for (int[] direction : DIRECTIONS) {
+			int newX = start.x + direction[0];
+			int newY = start.y + direction[1];
+			if (board.isOpen(newX, newY)) { // no exception handling needed thanks to CircuitBoard class
+				stateStore.store(new TraceState(board, newX, newY));
+			}
+		}
+
+		// search algorithm built from instructions
+		while (!stateStore.isEmpty()) {
+			TraceState currentState = stateStore.retrieve();
+			if (currentState.isSolution()) {
+				if (bestPaths.isEmpty() || currentState.pathLength() == bestPaths.get(0).pathLength()) {
+					bestPaths.add(currentState);
+				} else if (currentState.pathLength() < bestPaths.get(0).pathLength()) {
+					bestPaths.clear();
+					bestPaths.add(currentState);
+				}
+			} else {
+				for (int[] direction : DIRECTIONS) {
+					int newX = currentState.getRow() + direction[0];
+					int newY = currentState.getCol() + direction[1];
+					if (currentState.isOpen(newX, newY)) {
+						stateStore.store(new TraceState(currentState, newX, newY));
+					}
+				}
+			}
+		}
+
+		// output results to console or GUI, according to specified choice
+		if (!guiToggle) {
+			for (TraceState path : bestPaths) {
+				System.err.println(path.toString());
+			}
+		} else {
+			// TODO implement GUI
+		}
+
 	} // constructor CircuitTracer(args)
 } // class CircuitTracer
