@@ -1,13 +1,15 @@
-
 import java.awt.Point;
+import java.awt.event.ActionEvent;
+import java.awt.event.ActionListener;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
 import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JMenu;
 import javax.swing.JMenuBar;
+import javax.swing.JMenuItem;
 import javax.swing.JPanel;
-
-
 
 
 /**
@@ -18,7 +20,7 @@ import javax.swing.JPanel;
  * 
  * @author mvail
  */
-public class CircuitTracer {
+public class CircuitTracer implements ActionListener {
 
 	/** Launch the program. 
 	 * 
@@ -128,8 +130,40 @@ public class CircuitTracer {
 			JFrame frame = new JFrame("Circuit Tracer v0.1.0");
 			frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
+			
+
 			// menu bar
 			JMenuBar menubar = new JMenuBar();
+			JMenu fileMenu, helpMenu;
+			JMenuItem quitOption, aboutOption;
+
+			fileMenu = new JMenu("File");
+			helpMenu = new JMenu("Help");
+
+			quitOption = new JMenuItem("Quit");
+			aboutOption = new JMenuItem("About");
+
+			quitOption.addActionListener(e -> System.exit(0)); // lambda to exit
+			aboutOption.addActionListener((ActionEvent e) -> {
+				// about popup
+				JFrame aboutFrame = new JFrame("About Circuit Tracer v0.1.0");
+				aboutFrame.setDefaultCloseOperation(JFrame.DO_NOTHING_ON_CLOSE);
+				
+				JLabel titleLabel = new JLabel("Circuit Tracer v0.1.0");
+				JLabel authorLabel = new JLabel("Developed by Amira Freeman (aidenfreeman@u.boisestate.edu)");
+				
+				aboutFrame.add(titleLabel);
+				aboutFrame.add(authorLabel);
+				
+				aboutFrame.pack();
+				aboutFrame.setVisible(true);
+			});
+
+			fileMenu.add(quitOption);
+			helpMenu.add(aboutOption);
+
+			menubar.add(fileMenu);
+			menubar.add(helpMenu);
 
 			// circuit trace panel
 			JPanel tracerPanel = new JPanel();
@@ -150,6 +184,10 @@ public class CircuitTracer {
 				System.err.println(path.toString());
 			}
 		}
-
 	} // constructor CircuitTracer(args)
+
+	@Override
+	public void actionPerformed(ActionEvent e) {
+		// This method does not perform anything, as everything is handled from the constructor
+	} 
 } // class CircuitTracer
