@@ -1,6 +1,7 @@
 import java.awt.Color;
 import java.awt.Dimension;
-import java.awt.GridBagLayout;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.Point;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -128,13 +129,8 @@ public class CircuitTracer implements ActionListener {
 			// window frame
 			JFrame frame = new JFrame("Circuit Tracer v0.1.0");
 			frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-			frame.setMinimumSize(new Dimension(800, 600));
-
-			JPanel mainPanel = new JPanel();
-			mainPanel.setLayout(new GridBagLayout());
-
+			frame.setPreferredSize(new Dimension(800, 600));
 			Border padding = BorderFactory.createEmptyBorder(10, 10, 10, 10);
-			mainPanel.setBorder(padding);
 
 			// menu bar
 			JMenuBar menubar = new JMenuBar();
@@ -147,8 +143,8 @@ public class CircuitTracer implements ActionListener {
 			quitOption = new JMenuItem("Quit");
 			aboutOption = new JMenuItem("About");
 
-			quitOption.addActionListener(e -> System.exit(0)); // lambda functions!
-			aboutOption.addActionListener(e -> {
+			quitOption.addActionListener(event -> System.exit(0)); // lambda functions!
+			aboutOption.addActionListener(event -> {
 				// about popup
 				JFrame aboutFrame = new JFrame("About Circuit Tracer v0.1.0");
 				aboutFrame.setMinimumSize(new Dimension(350, 100));
@@ -156,12 +152,14 @@ public class CircuitTracer implements ActionListener {
 				JPanel aboutPanel = new JPanel();
 				aboutPanel.setBorder(padding);
 
+				// hate this syntax, but will work as intended
 				JLabel developLabel = new JLabel("<html>Circuit Tracer v0.1.0<br><br>Developed by Amira Freeman<br>(aidenfreeman@u.boisestate.edu)</html>");
 
 				aboutPanel.add(developLabel);
 				aboutFrame.add(aboutPanel);
 
 				aboutFrame.pack();
+				aboutFrame.setLocationRelativeTo(null);
 				aboutFrame.setVisible(true);
 			});
 
@@ -173,36 +171,93 @@ public class CircuitTracer implements ActionListener {
 
 			// circuit trace panel
 			JPanel tracerPanel = new JPanel();
-			Dimension tracerPanelSize = new Dimension(590, 580);
-			tracerPanel.setMinimumSize(tracerPanelSize);
-			tracerPanel.setMaximumSize(tracerPanelSize);
-			tracerPanel.setBackground(new Color(255,0,0));
+			tracerPanel.setPreferredSize(new Dimension(590, 580));
+
+			// track all solutions and original board in Swing-friendly manner
+			// this was a pain in the ass
+			List<CircuitBoard> displayBoards = new ArrayList<>();
+			DefaultListModel<String> listModel = new DefaultListModel<>();
+			JList<String> boardList = new JList<>(listModel);
+
+			displayBoards.add(board);
+			listModel.addElement("Original board");
+			for (int i = 0; i < bestPaths.size(); i++) {
+				displayBoards.add(bestPaths.get(i).getBoard());
+				listModel.addElement("Solution " + (i + 1));
+			}
+
+			boardList.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
+			boardList.addListSelectionListener(event -> {
+				int index = boardList.getSelectedIndex();
+				if (!event.getValueIsAdjusting() && index >= 0) { // not busy and index is valid
+					redrawBoard(tracerPanel, displayBoards.get(index));
+				}
+			});
+			boardList.setSelectedIndex(0); // shows original board at start
 
 			// solutions panel
-			JPanel solutionsPanel = new JPanel();
-			Dimension solutionsPanelSize = new Dimension(200,580);
-			solutionsPanel.setMinimumSize(solutionsPanelSize);
-			solutionsPanel.setMaximumSize(solutionsPanelSize);
-			solutionsPanel.setBackground(new Color(0,0,255));
+			JScrollPane solutionsPanel = new JScrollPane(boardList);
+			solutionsPanel.setPreferredSize(new Dimension(200,580));
+			solutionsPanel.setMinimumSize(new Dimension(150,300));
 
-			// add everything together
-			frame.setJMenuBar(menubar);
-			mainPanel.add(tracerPanel);
-			mainPanel.add(solutionsPanel);
+			// main panel
+			JSplitPane splitPane = new JSplitPane(JSplitPane.HORIZONTAL_SPLIT, tracerPanel, solutionsPanel);
+			splitPane.setBorder(padding);
+			splitPane.setResizeWeight(1.0); // all free space is given to the tracer panel
 
 			// render
-			frame.setContentPane(mainPanel);
+			frame.setJMenuBar(menubar);
+			frame.setContentPane(splitPane);
 			frame.pack();
+			frame.setLocationRelativeTo(null); // center of screen, for some reason
 			frame.setVisible(true);
 		} else {
 			for (TraceState path : bestPaths) {
-				System.err.println(path.toString());
+				System.out.println(path.toString());
 			}
 		}
 	} // constructor CircuitTracer(args)
 
+	/**
+	 * Redraws the circuit tracer panel from the GUI when an option
+	 * from the solutions menu is clicked.
+	 * 
+	 * @param panel Tracer panel to redraw
+	 * @param board New board to redraw
+	 */
+	private void redrawBoard(JPanel panel, CircuitBoard board) {
+		panel.removeAll();
+		panel.setLayout(new GridLayout(board.numRows(), board.numCols()));
+
+		for (int i = 0; i < board.numRows(); i++) {
+			for (int j = 0; j < board.numCols(); j++) {
+				char character = board.charAt(i, j);
+
+				JLabel cell = new JLabel(Character.toString(character), SwingConstants.CENTER);
+				cell.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 30));
+				cell.setOpaque(true);
+				cell.setBorder(BorderFactory.createLineBorder(Color.GRAY));
+				cell.setForeground(Color.WHITE);
+
+				switch (character) {
+					case 'X' -> cell.setBackground(Color.DARK_GRAY);
+					case '1', '2' -> {
+						cell.setBackground(Color.GREEN);
+						cell.setForeground(Color.BLACK);
+					}
+					case 'T' -> cell.setBackground(Color.RED);
+					default -> cell.setBackground(Color.WHITE);
+				}
+				panel.add(cell);
+			}
+		}
+
+		panel.revalidate();
+		panel.repaint();
+	}
+
 	@Override
 	public void actionPerformed(ActionEvent e) {
-		// This method does not perform anything, as everything is handled from the constructor
+		// this method does not perform anything, as everything is handled from the constructor
 	} 
 } // class CircuitTracer
