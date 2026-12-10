@@ -3,6 +3,9 @@ import java.awt.Point;
 import java.io.FileNotFoundException;
 import java.util.ArrayList;
 import java.util.List;
+import javax.swing.JFrame;
+import javax.swing.JMenuBar;
+import javax.swing.JPanel;
 
 
 
@@ -64,11 +67,7 @@ public class CircuitTracer {
 		boolean guiToggle = false;
 		switch (args[1]) {
 			case "-c" -> { break; }
-			case "-g" -> {
-				guiToggle = true;
-				System.out.println("GUI is currently not available.");
-				return;
-			}
+			case "-g" -> { guiToggle = true; }
 			default -> {
 				printUsage();
 				return;
@@ -124,12 +123,32 @@ public class CircuitTracer {
 		}
 
 		// output results to console or GUI, according to specified choice
-		if (!guiToggle) {
+		if (guiToggle) {
+			// window frame
+			JFrame frame = new JFrame("Circuit Tracer v0.1.0");
+			frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
+			// menu bar
+			JMenuBar menubar = new JMenuBar();
+
+			// circuit trace panel
+			JPanel tracerPanel = new JPanel();
+
+			// solutions panel
+			JPanel solutionsPanel = new JPanel();
+			
+			// add everything together
+			frame.setJMenuBar(menubar);
+			frame.add(tracerPanel);
+			frame.add(solutionsPanel);
+
+			// render
+			frame.pack();
+			frame.setVisible(true);
+		} else {
 			for (TraceState path : bestPaths) {
 				System.err.println(path.toString());
 			}
-		} else {
-			// TODO implement GUI
 		}
 
 	} // constructor CircuitTracer(args)
