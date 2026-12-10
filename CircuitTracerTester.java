@@ -445,7 +445,11 @@ public class CircuitTracerTester {
 			ExecutorService executor = Executors.newSingleThreadExecutor();
 			executor.submit(() -> {
 				String[] args = { storage, outputTarget, fileName };
-				new CircuitTracer(args);
+                            try {
+                                new CircuitTracer(args);
+                            } catch (FileNotFoundException ex) {
+                                System.getLogger(CircuitTracerTester.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                            }
 			});
 			try {
 				executor.shutdown();
@@ -554,7 +558,11 @@ public class CircuitTracerTester {
 			ExecutorService executor = Executors.newSingleThreadExecutor();
 			executor.submit(() -> {
 				String[] args = { storage, outputTarget, fileName };
-				new CircuitTracer(args);
+                            try {
+                                new CircuitTracer(args);
+                            } catch (FileNotFoundException ex) {
+                                System.getLogger(CircuitTracerTester.class.getName()).log(System.Logger.Level.ERROR, (String) null, ex);
+                            }
 			});
 			try {
 				executor.shutdown();

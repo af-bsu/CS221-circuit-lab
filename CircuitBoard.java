@@ -1,6 +1,7 @@
 import java.awt.Point;
 import java.io.File;
 import java.io.FileNotFoundException;
+import java.util.NoSuchElementException;
 import java.util.Scanner;
 
 /**
@@ -43,18 +44,85 @@ public class CircuitBoard {
 	 * @throws InvalidFileFormatException for any file formatting or content issue
 	 */
 	public CircuitBoard(String filename) throws FileNotFoundException {
-		Scanner fileScan = new Scanner(new File(filename));
-		
-		//TODO: parse the given file to populate the char[][]
 		// throw FileNotFoundException if Scanner cannot read the file
-		// throw InvalidFileFormatException if any issues are encountered while parsing the file
-		
-		ROWS = 0; //replace with initialization statements using values from file
-		COLS = 0;
-		
-		fileScan.close();
-	}
-	
+		try (Scanner fileScan = new Scanner(new File(filename))) {
+			// throw exception for empty file
+			if (!fileScan.hasNextLine()) {
+				throw new InvalidFileFormatException("File is empty");
+			}
+
+			// Instantiate rows and cols variables, enforce format standards for rows/cols header
+			try (Scanner header = new Scanner(fileScan.nextLine())) {
+				try {
+					ROWS = Integer.parseInt(header.next());
+					COLS = Integer.parseInt(header.next());
+				} catch (NumberFormatException e) { // Parsing fails, suggesting non-integer value
+					throw new InvalidFileFormatException("Non-integer values present in header");
+				} catch (NoSuchElementException e) { // .next() fails, suggesting lack of value(s)
+					throw new InvalidFileFormatException("Insufficient values in header");
+				}
+				if (header.hasNext()) { // Too many values in header
+					throw new InvalidFileFormatException("Excessive values in header");
+				}
+			} // inner try-with-resources
+			if (ROWS < 1 || COLS < 1) {
+				throw new InvalidFileFormatException("At least one dimension is less than one in header");
+			}
+			board = new char[ROWS][COLS];
+
+			// Populate the board array (char[][]), enforce format standards for board
+			for (int i = 0; i < ROWS; i++) {
+				if (!fileScan.hasNextLine()) {
+					throw new InvalidFileFormatException("Insufficient rows");
+				}
+
+				try (Scanner lineScan = new Scanner(fileScan.nextLine())) {
+					for (int j = 0; j < COLS; j++) {
+						if (!lineScan.hasNext()) {
+							throw new InvalidFileFormatException("Insufficient columns in at least one row");
+						}
+
+						char currentChar = lineScan.next().charAt(0);
+						if (ALLOWED_CHARS.indexOf(currentChar) < 0) {
+							throw new InvalidFileFormatException("Invalid character '" + currentChar + "'");
+						}
+
+						this.board[i][j] = currentChar;
+
+						if (currentChar == START) {
+							if (startingPoint != null) {
+								throw new InvalidFileFormatException("Multiple starting points");
+							}
+							startingPoint = new Point(i, j);
+						} else if (currentChar == END) {
+							if (endingPoint != null) {
+								throw new InvalidFileFormatException("Multiple ending points");
+							}
+							endingPoint = new Point(i, j);
+						}
+					}// inner loop
+
+					if (lineScan.hasNext()) {
+						throw new InvalidFileFormatException("Excessive columns in at least one row");
+					}
+				} // inner try-with-resources
+			} // outer loop
+
+			// Lines present after board
+			while (fileScan.hasNextLine()) {
+				// Non-empty lines present after board
+				if (!fileScan.nextLine().trim().isEmpty()) {
+					throw new InvalidFileFormatException("Excessive rows");
+				}
+			}
+
+			// Starting or ending points never found
+			if (startingPoint == null || endingPoint == null) {
+				throw new InvalidFileFormatException("Missing starting or ending point");
+			}
+		} // outer try-with-resources
+	} // constructor CircuitBoard(filename)
+
 	/** Copy constructor - duplicates original board
 	 * 
 	 * @param original board to copy

@@ -1,4 +1,9 @@
 
+import java.io.FileNotFoundException;
+
+
+
+
 /**
  * Search for shortest paths between start and end points on a circuit board
  * as read from an input file using either a stack or queue as the underlying
@@ -16,13 +21,13 @@ public class CircuitTracer {
 	 *  second arg: -c for console output or -g for GUI output
 	 *  third arg: input file name 
 	 */
-	public static void main(String[] args) {
+	public static void main(String[] args) throws FileNotFoundException {
 		new CircuitTracer(args); //create this with args
 	}
 
 	/** Print instructions for running CircuitTracer from the command line. */
 	private void printUsage() {
-		System.out.println("usage: java CircuitTracer <s|q> <c|g> <file>");
+		System.out.println("usage: java CircuitTracer <-s|-q> <-c|-g> <file>");
 		System.out.println("  s|q :: stack or queue operations");
 		System.out.println("  c|g :: console or gui interface");
 	}
@@ -33,33 +38,48 @@ public class CircuitTracer {
 	 * 
 	 * @param args command line arguments passed through from main()
 	 */
-	public CircuitTracer(String[] args) {
+	@SuppressWarnings("UnnecessaryReturnStatement")
+	public CircuitTracer(String[] args) throws FileNotFoundException {
 		// validate number of arguments
 		if (args.length != 3) {
 			printUsage();
 			return; // exit the constructor immediately
 		}
 
-		// validate and instantiate first argument (stack or queue)
+		// validate first argument (stack or queue)
+		Storage storage;
 		switch (args[0]) {
-			case "-s" -> {}
-			case "-q" -> {}
+			case "-s" -> { storage = Storage.getStackInstance(); }
+			case "-q" -> { storage = Storage.getQueueInstance(); }
 			default -> {
 				printUsage();
+				return;
 			}
 		}
 
-		// validate and instantiate second argument (console or gui)
+		// validate second argument (console or gui)
 		switch (args[1]) {
-			case "-c" -> {}
-			case "-g" -> {}
+			case "-c" -> { break; }
+			case "-g" -> {
+				System.out.println("GUI is currently not available.");
+				return;
+			}
 			default -> {
 				printUsage();
+				return;
 			}
 		}
-		//TODO: initialize the Storage to use either a stack or queue
+
+		// Attempt to read the file, throws errors
+		try {
+		    CircuitBoard board = new CircuitBoard(args[2]);
+		} catch (Exception e) {
+			System.out.println(e);
+			return;
+		}
+
 		//TODO: read in the CircuitBoard from the given file
 		//TODO: run the search for best paths
 		//TODO: output results to console or GUI, according to specified choice
-	} // object CircuitTracer(args)
+	} // constructor CircuitTracer(args)
 } // class CircuitTracer
