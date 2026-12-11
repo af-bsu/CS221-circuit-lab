@@ -8,88 +8,274 @@
 
 OVERVIEW:
 
- Concisely explain what the program does. If this exceeds a couple
- of sentences, you're going too far. The details go in other
- sections.
+ This program reads a circuit board from a text file and finds every
+ shortest path of open positions connecting the specified starts and
+ ends. Results are shown either in the console or in a simple GUI
+ window.
 
 
 INCLUDED FILES:
 
- List the files required for the project with a brief
- explanation of why each is included.
-
- e.g.
-
-* Class1.java - source file
-* Class2.java - source file
+* CircuitBoard.java - constructor class for circuit boards
+* CircuitTracer.java - tracer class for solving circuit board paths
+* CircuitTracerTester.java - test class from handout
+* InvalidFileFormatException.java - required exception class
+* OccupiedPositionException.java - required exception class
+* Storage.java - required class for storing stack or queue instances
+* TraceState.java - required class for tracking paths
 * README - this file
 
 
 COMPILING AND RUNNING:
 
- Give the command for compiling the program, the command
- for running the program, and any usage instructions the
- user needs.
-
- These are command-line instructions for a system like onyx.
- They have nothing to do with Eclipse or any other IDE. They
- must be specific - assume the user has Java installed, but
- has no idea how to compile or run a Java program from the
- command-line.
-
- e.g.
  From the directory containing all source files, compile the
  driver class (and all dependencies) with the command:
- $ javac Class1.java
+ $ javac CircuitTracer.java
 
  Run the compiled class file with the command:
- $ java Class1
+ $ java CircuitTracer -<s|q> -<c|g> <filename>
+ ... where -s or -q specifies using a stack or queue instance when
+ storing the paths being searched, and -c or -g specifies having the
+ output of the search shown in the console or a GUI.
 
- Console output will give the results after the program finishes.
+ e.g.
+ $ java CircuitTracer -q -g valid1.dat
+
+ If the arguments specified for the program are incorrect in any way,
+ then a usage message is printed. If the input file is not formatted
+ correctly, the name of the problem is printed instead (e.g. 
+ 'InvalidFileFormatException: Insufficient rows').
+
+ The files are formatted in this manner:
+ The first line holds two integers, namely the number of rows and the
+ number of columns. Each following line is one row of the board, with
+ the characters separated by whitespace:
+
+  O  an open position
+  X  a blocked position
+  1  the starting point (only one per file)
+  2  the ending point (only one per file)
+
+ For example, this is valid1.dat as provided in the handout:
+
+  5 6
+  X O 1 O O O 
+  X X X O O O 
+  O O O O X O 
+  O 2 O O X O 
+  O X O O O O 
+
+ To run the provided tests, compile and run the test class:
+ $ javac CircuitTracerTester.java
+ $ java CircuitTracerTester
 
 
 PROGRAM DESIGN AND IMPORTANT CONCEPTS:
 
- This is the sort of information someone who really wants to
- understand your program - possibly to make future enhancements -
- would want to know.
+ The program is split into a few classes, each has a separate job.
+ CircuitBoard reads and holds the board. Its constructor opens the file
+ with a Scanner, reads the header line for the number of rows and
+ columns, then reads the board, one line (or row) at a time. Every
+ possible problem with the file (such as an empty file, bad header,
+ improperly declared rows or columns, invalid characters, missing or
+ duplicate points, et cetera) causes an InvalidFileFormatException with
+ a message describing what went wrong. CircuitBoard also remembers where
+ the 1 (starting point) and 2 (ending point) are, can say whether a
+ position is open, and can place a trace ('T') on an open position.
+ Trying to place a trace somewhere that is not open throws an
+ OccupiedPositionException.
 
- Explain the main concepts and organization of your program so that
- the reader can understand how your program works. This is not a repeat
- of javadoc comments or an exhaustive listing of all methods, but an
- explanation of the critical algorithms and object interactions that make
- up the program.
+ TraceState represents one path being explored. Each TraceState has its
+ own copy of the board with the path drawn on it, so different paths
+ will never interfere with each other. A new TraceState can be created
+ from an existing one by adding one more trace, which makes the path one
+ step longer. A TraceState knows whether it is a solution or not (it is
+ considered solved when its last trace is adjacent to the ending point)
+ and how long its path is.
 
- Explain the main responsibilities of the classes and interfaces that make
- up the program. Explain how the classes work together to achieve the program
- goals. If there are critical algorithms that a user should understand,
- explain them as well.
+ Storage holds TraceStates waiting to be explored. It can behave as
+ either a stack or a queue, and CircuitTracer uses whichever one the
+ user specifies with -s or -q in the command-line arguments. The search
+ algorithm is identical regardless of choice, as only the order in which
+ states come out of Storage changes.
 
- If you were responsible for designing the program's classes and choosing
- how they work together, why did you design the program this way? What, if
- anything, could be improved?
+ CircuitTracer is the driver. It checks command-line arguments, loads
+ the board, runs the search, and displays the results. The search
+ follows these steps:
+
+  1. Start with one TraceState for each open position next to the
+    starting point.
+  2. Remove a state from Storage.
+  3. If it is a solution, keep it if the path is as short (or shorter)
+  than the shortest paths found so far (shorter paths replace the whole
+  list).
+  4. If it is not a solution, add a new state to Storage for every open
+  position next to its last trace (up, down, left, and right).
+  5. Repeat until Storage is empty.
+
+ Since every state checks open positions on its own board copy, a path
+ can never cross itself, which guarantees that the search ends. The
+ search does not stop at the first solution because the goal is to find
+ all of the shortest paths, not just one.
 
 
 TESTING:
 
- How did you test your program to be sure it works and meets all of the
- requirements? What was the testing strategy? What kinds of tests were run?
- Can your program handle bad input? Is your program  idiot-proof? How do you
- know? What are the known issues / bugs remaining in your program?
+ I used the provided CircuitTracerTester, which runs the program against
+ a set of valid and invalid files using both stack and queue operations.
+ The valid files check that the correct shortest paths are printed. The
+ invalid files check that bad input produces a clear error message and a
+ clean exit instead of a downright crash.
+
+ The invalid files cover problems such as non-integers in the header,
+ too few or too many rows or columns, characters that are not allowed,
+ and missing or duplicate starting and ending points. I tested bad
+ command-line arguments (such as the wrong number of arguments or
+ unknown options) to ensure the usage message appears and is as
+ descriptive but brief as possible. I tested the GUI by hand, clicking
+ through the original board and each found solution on several different
+ files.
+
+ In addition to the provided invalid files, I created my own invalid
+ files to test different edge cases, namely empty files, lines after the
+ board is done being read, missing values in the header, and excessive
+ rows AND columns to see which would get caught first (columns do).
+
+ Known issue: very large open boards will take a long time and use lots
+ of memory, since the search tries every possible path by brute-force. I
+ am not aware of any other issues or bugs.
 
 
 DISCUSSION:
 
- Discuss the issues you encountered during programming (development)
- and testing. What problems did you have? What did you have to research
- and learn on your own? What kinds of errors did you get? How did you
- fix them?
+ Reading the file was the first challenge. I learned that a Scanner
+ built from a String is tied to that string, so each line of the file
+ needs its own Scanner to be correctly read. I used try-with-resources
+ as suggested by VSCode, and it ended up reducing my code redundancy by
+ a fair margin because it closes the Scanner objects that the try blocks
+ are opened with, even when an Exception is thrown anywhere.
 
- What parts of the project did you find challenging? Is there anything
- that finally "clicked" for you in the process of working on this project?
+ One of my revisions failed early in testing because one of the test
+ files had a value of 3.0 in the header, which cannot be interpreted as
+ an integer unless it gets converted, so a NumberFormatException was
+ thrown instead of an InvalidFileFormatException.
+
+ When an Exception is thrown in the CircuitBoard constructor, especially
+ the InvalidFileFormatException, it doesn't print a message on its own.
+ Because of this, the best way to print a user-facing exception message
+ about what happened is to catch it where it counts, which happens to be
+ CircuitTracer since it needs to call CircuitBoard to create one.
+
+ Several smaller bugs took longer to find and solve than the big ones. I
+ consistently kept getting a NullPointerException because I never
+ created the board array after reading the header. Every valid file was
+ rejected because I checked for duplicate ending points but forgot to
+ save the position of the first one, so the ending point was missing.
+
+ The search itself first ran forever and ran out of memory. The cause
+ was that I extended paths using the original board instead of the
+ current path's board, so paths could loop back on themselves and never
+ got longer in the way I intended. Using each TraceState's own board
+ fixed this issue.
+
+ Console output accidentally was directed to System.err instead of
+ System.out, so the test class couldn't read it.
+
+ For the GUI, the window first showed tiny squares because I had only
+ set minimum and maximum sizes, but not preferred sizes. Switching to a
+ split pane for the layout helped recreate the example screenshots. At
+ one point, the board would not change when a solution was selected,
+ because I was redrawing the original board every time instead of the
+ one that was selected (similar to the aforementioned search bug).
+
+
+ANALYSIS:
+
+ How does the choice of Storage configuration (stack vs queue) affect
+ the sequence in which paths are explored in the search algorithm?
+ 
+  With a stack, the most recently added state is explored next. The
+  search follows one path as far as it can go, which is until it hits a
+  dead end or finds a solution, before backing up and trying a
+  different branch. With a queue, the oldest state is explored next, so
+  every path of length 1 is extended before any path of length 2, every
+  path of length 2 is extended before any path of length 3, et cetera.
+  The queue explores the board in layers of increasing path length,
+  while the stack dives deep first.
+ 
+ Is the total number of search states (possible paths) affected by the
+ choice of stack or queue?
+ 
+  No. The algorithm keeps going until Storage is empty, so both options
+  end up creating and exploring the same set of states. Only the order
+  in which the states are explored changes between the structures.
+ 
+ Is using one of the storage structures likely to find a solution in
+ fewer steps than the other? Always?
+ 
+  The first solution can be found sooner with either structure, as it
+  largely depends on the board itself. A stack might get lucky and go
+  straight down a path to the ending point, while a queue has to finish
+  all the shorter paths first. Neither is always faster because there is
+  a real possibility that either structure finds solutions early. Since
+  the search runs until Storage is empty, the total amount of work is
+  the same.
+ 
+ Does using either of the storage structures guarantee that the first
+ solution found will be a shortest path?
+ 
+  The queue does, because it explores paths in order of length, so the
+  first solution it finds cannot be beaten by a path that is shorter.
+  The stack does not because it may reach a long path to the ending
+  point before a short path. That is why the search keeps track of the
+  best paths and replaces them when something shorter shows up.
+ 
+ How is memory use (the maximum number of states in Storage at one time)
+ affected by the choice of underlying structure?
+ 
+  The queue has to hold every unexplored path of the current length at
+  the same time, which can grow very large on open boards because the
+  number of paths multiplies at each step. The stack only holds the
+  states along the path it is currently exploring plus the unexplored
+  branches beside them, so it generally stays much smaller. Because each
+  state also holds a copy of the board, the queue can run out of memory
+  much sooner on big boards. That is the major trade-off between the two
+  structures: the queue guarantees the first solution found is a
+  shortest path but with higher memory use, and the stack guarantees
+  less memory use but cannot say its first solution is a shortest path.
+  The structure that a user chooses should depend entirely on the
+  resources they have.
+ 
+ What is the Big-O runtime order for the search algorithm?
+ 
+  Since every trace state marks its last position and the current
+  position of the trace cannot go back to a previous position, there
+  are three directions to choose from per step, assuming a fully open
+  area. The number of possibilities (and thus the possibilities the
+  computer must explore) multiplies with each step at a rate roughly
+  like 3^n. The order is thusly O(3^n). (Each state also takes time to
+  copy the board, but the use of resources as a result pales in
+  comparison to the use caused by brute-forcing traces.)
+ 
+ What does the order reflect? (Maximum size of Storage? Number of board
+ positions? Number of paths explored? Maximum path length? Something
+ else?)
+ 
+  It reflects the number of paths explored, since every possible path
+  that does not cross itself is created and checked.
+ 
+ What is 'n', the single primary input factor that increases the
+ difficulty of the task?
+
+  n is the number of open positions on the board. More open positions
+  means more places a path can go, and thusly that many more paths.
+
 
 
 EXTRA CREDIT:
 
- If the project had opportunities for extra credit that you attempted,
- be sure to call it out so the grader does not overlook it.
+ There is a provided GUI for when the option is chosen in the command-
+ line arguments. This GUI is responsive to the user's choice when
+ selecting a solution. It also features a Quit option in the file menu
+ and an About option in the help menu that details the program, version,
+ and author of the program.
